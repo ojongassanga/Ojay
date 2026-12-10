@@ -1,9 +1,9 @@
 import numpy as np, wave, math
-SR=44100; DUR=26.0; N=int(SR*DUR)
+SR=44100; DUR=26.7; N=int(SR*DUR)
 L=np.zeros(N); Rt=np.zeros(N)
 rng=np.random.default_rng(5)
 
-KF=[[0,0],[1.0,.8],[1.6,.95],[1.95,1.25],[3.5,2.5],[4.6,2.95],[5.2,3.45],[7.4,4.75],[7.85,5.1],[9.3,6.25],[10.2,6.29],[11.85,7.6],[13.1,7.97],[15.1,9.55],[16.3,9.78],[18.3,11.4],[19.3,11.48],[20.6,12.5],[21.6,12.78],[22.25,13.25],[23.1,13.95],[26.0,15.0]]
+KF=[[0,0],[1.0,.8],[1.6,.95],[1.95,1.25],[3.5,2.5],[4.6,2.95],[5.2,3.45],[7.4,4.75],[7.85,5.1],[9.3,6.25],[10.2,6.29],[11.85,7.6],[13.1,7.97],[15.6,9.62],[17.0,9.78],[19.0,11.4],[20.0,11.48],[21.3,12.5],[22.3,12.78],[22.95,13.25],[23.8,13.95],[26.7,15.0]]
 def _mk():
     x=[k[0] for k in KF]; y=[k[1] for k in KF]; n=len(x); d=[(y[i+1]-y[i])/(x[i+1]-x[i]) for i in range(n-1)]
     m=[d[0]]+[0 if d[i-1]*d[i]<=0 else 2/(1/d[i-1]+1/d[i]) for i in range(1,n-1)]+[d[-1]]
@@ -13,7 +13,7 @@ def _mk():
         h=x[i+1]-x[i]; q=(X-x[i])/h; q2=q*q; q3=q2*q
         return (2*q3-3*q2+1)*y[i]+(q3-2*q2+q)*h*m[i]+(-2*q3+3*q2)*y[i+1]+(q3-q2)*h*m[i+1]
     return f
-WARP=_mk(); _TO=np.linspace(0,26,26001); _TA=np.array([WARP(v) for v in _TO])
+WARP=_mk(); _TO=np.linspace(0,26.7,26701); _TA=np.array([WARP(v) for v in _TO])
 def O(a): return float(np.interp(a,_TA,_TO))
 def put(sig,t,g=1.0,pan=0.0,raw=False):
     if not raw: t=O(t)
@@ -97,7 +97,7 @@ def cymbal(d=2.5):
     t=tt(d); return hp(hp(rng.standard_normal(len(t))))*np.exp(-t/.8)*np.minimum(1,t/.01)*.35
 
 # ---------- MUSIC: Jingle Bells (public domain), C major, ~124 BPM, final chord on the lock ----------
-T0=1.0; BAR=(22.25-T0)/11; B=BAR/4
+T0=1.0; BAR=(22.95-T0)/11; B=BAR/4
 def bt(b): return T0+b*B
 mel=[(76,1),(76,1),(76,2),(76,1),(76,1),(76,2),(76,1),(79,1),(72,1.5),(74,.5),(76,4),
      (77,1),(77,1),(77,1.5),(77,.5),(77,1),(76,1),(76,1),(76,.5),(76,.5),(76,1),(74,1),(74,1),(76,1),(74,2),(79,2),
@@ -134,8 +134,8 @@ for beat in range(44):
 # intro + outro sparkle
 for n,i in zip([72,76,79,84,88],range(5)): put(musicbox(hz(n),1.0),.08+i*.17,.22,-.2+i*.1,raw=True)
 put(shake(.8,.35,16),.05,1,.2,raw=True)
-put(shake(1.0,.3,16),24.4,1,-.2,raw=True)
-for i,n in enumerate([84,88,91,96]): put(glock(hz(n),1.2),24.6+i*.12,.16,.3,raw=True)
+put(shake(1.0,.3,16),25.1,1,-.2,raw=True)
+for i,n in enumerate([84,88,91,96]): put(glock(hz(n),1.2),25.3+i*.12,.16,.3,raw=True)
 
 # ---------- AMBIENCE ----------
 dc=O(3.05); t=tt(dc); cr=np.zeros_like(t)
@@ -194,23 +194,33 @@ for i in range(6):
 gliss([72,76,79,84,88,91,96],6.95,.07,.22,0)
 put(xwhoosh(.35,400,2000,.8),7.22,.5)
 put(bell(hz(84),1.5),7.5,.18)
-# S6: title, plaques in from both sides, line zip, counter ticks, dings, tabs, santa hat
-put(xwhoosh(.3,500,2500,.6),8.03,.4)
-put(whoosh(.4,200,3000),8.08,.55,-.8); put(whoosh(.4,200,3000),8.13,.55,.8)
-put(whistle(600,2400,.25),8.45,.2)
+# S6: title, plaques, counter, tabs, santa hat, bottle rises, "une bouteille offerte"
+put(xwhoosh(.3,500,2500,.6),8.0,.4)
+put(whoosh(.4,200,3000),8.03,.55,-.8); put(whoosh(.4,200,3000),8.08,.55,.8)
+put(whistle(600,2400,.25),8.35,.2)
 last=-1
-for s in np.arange(8.45,9.16,.002):
-    k=1-(1-min(1,(s-8.45)/.7))**3; v=round(k*10)
-    if v!=last: put(tick(2400+v*90),s,.32); last=v
-put(bell(hz(84),2),9.16,.35,-.5); put(bell(hz(88),2),9.2,.35,.5); put(jingle(.2),9.17,.6)
-put(boing(400,.3),9.22,.25); put(shake(.4,.5,18),9.3,1,-.6); put(glock(hz(91),.8),9.32,.25,-.6)
-# S7: calendar pop, page flips, 13 glow, pills
-put(boing(280,.4),9.86,.35)
-for i in range(4): put(pageflip(),10.05+i*.17,.55,.1); put(tick(1800),10.18+i*.17,.15)
-put(bell(hz(79),3),10.82,.4); gliss([88,91,96,100],10.82,.04,.15)
-put(whoosh(.35,300,3000),10.93,.5,-.7); put(whoosh(.35,300,3000),11.08,.5,.7)
-put(jingle(.2),11.25,.4,-.3); put(jingle(.2),11.4,.4,.3)
-# S8: pin falls, lands, bounces, ripple, wave, typing
+for s_ in np.arange(8.35,8.91,.002):
+    k=1-(1-min(1,(s_-8.35)/.55))**3; v=round(k*10)
+    if v!=last: put(tick(2400+v*90),s_,.32); last=v
+put(bell(hz(84),2),8.9,.35,-.5); put(bell(hz(88),2),8.93,.35,.5); put(jingle(.2),8.91,.6)
+put(shake(.4,.5,18),9.0,1,-.6); put(glock(hz(91),.8),9.02,.25,-.6)
+put(whistle(500,1500,.3),9.1,.3); put(xwhoosh(.35,200,2500,.8),9.1,.5)
+put(thock(140),9.36,.6)
+t=tt(.12); pop=np.sin(2*np.pi*np.cumsum(500*np.exp(-t*12)+150)/SR)*np.exp(-t/.03)+hp(rng.standard_normal(len(t)))*np.exp(-t/.004)
+put(pop,9.4,.8)
+t=tt(1.2); fz=hp(hp(rng.standard_normal(len(t))))*(rng.random(len(t))<.08)*np.exp(-t/.5); put(fz,9.42,.45)
+put(boing(300,.5),9.33,.3); gliss([72,76,79,84,88,91],9.42,.05,.25)
+for f,g in ((72,.3),(76,.25),(79,.25)): put(bell(hz(f+12),2.5),9.45,g)
+put(shake(.8,.6,18),9.45,1)
+# S7: title, "a partir du", calendar pop, page flips, 13 glow
+put(xwhoosh(.3,400,2600,.6),9.85,.4)
+put(whoosh(.35,300,3000),10.0,.55,-.7); put(jingle(.2),10.2,.45,-.3)
+put(boing(280,.4),10.22,.35)
+for i in range(4): put(pageflip(),10.45+i*.15,.55,.1); put(tick(1800),10.58+i*.15,.15)
+put(bell(hz(79),3),11.05,.4); gliss([88,91,96,100],11.05,.04,.15)
+put(jingle(.2),11.3,.35,.3)
+# S8: photo reveal, pin falls, lands, bounces, ripple, wave, typing
+put(cymbal(1.0)[::-1]*.6,10.6,.35); gliss([79,84,88,91],11.5,.06,.12)
 put(whistle(2200,600,.18),11.6,.25)
 put(drop(900,220,.2),11.78,.7); put(bell(hz(76),1.5),11.78,.25)
 put(drop(700,260,.12),11.96,.35); put(drop(600,300,.08),12.05,.18)
