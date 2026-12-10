@@ -163,18 +163,18 @@ do=O(5.0)-O(3.0); oL=shake(do,1.0,20); tt3=O(3.0)+tt(do)[:len(oL)]
 pan_env=np.cos(np.radians((np.interp(tt3,_TO,_TA)-3)*170))
 put(oL*.22*(0.6+0.4*pan_env),O(3.0),1,-.5,raw=True); put(oL*.22*(0.6-0.4*pan_env),O(3.0),1,.5,raw=True)
 ang=lambda t:(t-3)*170+(1-(1-min(1,(t-3)/.4))**3)*-90
-for i in range(6):
+for i in range(5):
     prev=None
     for s in np.arange(3.35,4.75,.005):
-        a=math.radians(ang(s)+i*60); v=math.sin(a)
+        a=math.radians(ang(s)+i*72); v=math.sin(a)
         if prev is not None and prev<.995<=v:
             x=math.cos(a); put(whoosh(.28,600,2800,.7),s-.12,.45,x*.8); put(glock(hz([84,86,88,91,93,96][i]),.6),s,.12,x*.8)
         prev=v
 # bottle pop + fizz
 t=tt(.12); pop=np.sin(2*np.pi*np.cumsum(500*np.exp(-t*12)+150)/SR)*np.exp(-t/.03)+hp(rng.standard_normal(len(t)))*np.exp(-t/.004)
-put(pop,3.42,.8,.4)
+
 t=tt(1.0); fz=hp(hp(rng.standard_normal(len(t))))*(rng.random(len(t))<.08)*np.exp(-t/.4)
-put(fz,3.45,.5,.4)
+
 # collapse into logo (reverse whoosh) + reveal
 put(whoosh(.32,4000,250),4.74,.7)
 put(bell(hz(72),3),5.02,.35); put(cymbal(1.2)[::-1],3.82,.25)

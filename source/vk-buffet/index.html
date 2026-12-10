@@ -49,7 +49,7 @@ html,body{margin:0;background:#000}
   <div class="e" id="eyebrow" style="font:800 50px Montserrat;letter-spacing:12px;color:#a42212">AU MENU</div>
   <svg class="e" id="ring" width="1080" height="1920" style="overflow:visible"><ellipse id="rel" cx="540" cy="900" rx="420" ry="140" fill="none" stroke="#c4301f" stroke-width="4" stroke-dasharray="18 16" opacity=".55"/></svg>
   <div id="orb"></div>
-  <div class="e" id="menuT" style="font:900 58px Montserrat;color:#8e1d12;white-space:nowrap">Porc · Poulet · Kati Kati · Eru</div>
+  <div class="e" id="menuT" style="font:900 58px Montserrat;color:#8e1d12;white-space:nowrap;text-align:center;line-height:1.15">Porc · Poulet · Poisson<br>Kati Kati · Eru</div>
  </div>
  <!-- S4 signature -->
  <div class="sc red" id="s4">
@@ -123,7 +123,10 @@ function bottleEl(h=380){const d=document.createElement('div');d.className='e';d
 // S3 orbit items
 const orb=$('orb');
 const logo3=logoEl(330);orb.appendChild(logo3);
-const items=[tagEl('PORC',46),bottleEl(300),tagEl('POULET',46),(()=>{const d=document.createElement('div');d.className='e';d.innerHTML='<div style="width:360px;height:360px;border-radius:50%;overflow:hidden;box-shadow:0 24px 44px rgba(60,10,0,.45);border:10px solid #1a1412"><img src="skewer.png" style="width:560px;margin:-50px 0 0 -140px"></div>';return d})(),tagEl('KATI KATI',46),tagEl('ERU',46)];
+function plateEl(img,tag,oval){const d=document.createElement('div');d.className='e';const w=oval?190:330,h=oval?470:330;
+ d.innerHTML=`<div style="position:relative;width:${w}px;height:${h}px;border-radius:50%;overflow:hidden;box-shadow:0 26px 46px rgba(60,10,0,.45),0 0 0 9px #1c1513,0 0 0 13px rgba(255,255,255,.85)"><img src="${img}" style="width:100%;height:100%;object-fit:cover"></div>`;
+ const t=tagEl(tag,40);t.style.cssText='position:absolute;left:50%;top:auto;bottom:-46px;transform:translateX(-30%) rotate(-8deg)';d.appendChild(t);return d}
+const items=[plateEl('porc.jpg','PORC'),plateEl('poulet.jpg','POULET'),plateEl('poisson.jpg','POISSON',1),plateEl('kati.jpg','KATI KATI'),plateEl('eru.jpg','ERU')];
 items.forEach(i=>orb.appendChild(i));
 // S4 logo
 const lg4=logoEl(420);$('lg4wrap').appendChild(lg4);lg4.style.position='relative';lg4.style.transform='none';
@@ -163,7 +166,7 @@ const cx=$('fx').getContext('2d');
 const rs=R(7);const snow=[...Array(150)].map(()=>({x:rs()*1080,y:rs()*2000,v:60+rs()*140,r:2+rs()*6,s:rs()*6,a:.5+rs()*.5}));
 const re=R(3);const emb=[...Array(90)].map(()=>({x:re()*1080,y:re()*1920,v:120+re()*260,r:1.5+re()*3.5,s:re()*6,f:re()*10}));
 const rb=R(11);const bok=[...Array(22)].map(()=>({x:rb()*1080,y:rb()*1920,r:30+rb()*90,h:rb(),s:rb()*6}));
-const bursts=[[3.42,0,0,'pop'],[5.35,540,760,'g'],[7.5,540,925,'g'],[8.92,305,940,'g'],[8.92,775,940,'g'],[9.42,540,1480,'big2'],[11.07,540,1290,'g'],[11.75,540,980,'r'],[13.25,540,800,'big'],[13.6,540,1790,'g']];
+const bursts=[[5.35,540,760,'g'],[7.5,540,925,'g'],[8.92,305,940,'g'],[8.92,775,940,'g'],[9.42,540,1480,'big2'],[11.07,540,1290,'g'],[11.75,540,980,'r'],[13.25,540,800,'big'],[13.6,540,1790,'g']];
 function star(x,y,r,a,col){cx.globalAlpha=a;cx.fillStyle=col;cx.beginPath();for(let i=0;i<8;i++){const ang=i*Math.PI/4,rr=i%2?r*.28:r;cx.lineTo(x+Math.cos(ang)*rr,y+Math.sin(ang)*rr)}cx.fill()}
 let popXY=[0,0];
 function particles(t,bg,u){
@@ -206,14 +209,14 @@ function render(t,RT){if(RT===undefined)RT=t;
   T($('b1'),lerp(420,400,0)+0,1540+lerp(80,0,eo(P(t,1.8,2.15))),1,0,P(t,1.8,2.05));
   T($('b2'),370,1680+lerp(80,0,eo(P(t,2.15,2.5))),1,0,P(t,2.15,2.4))}
  // S3 orbit
- if(t>2.9&&t<5.3){const cxo=540,cyo=960;const grow=eo(P(t,3.0,3.45))*(1-eio(P(t,4.75,5.05)));const Rx=430*grow,Ry=175*grow;
+ if(t>2.9&&t<5.3){const cxo=540,cyo=960;const grow=eo(P(t,3.0,3.45))*(1-eio(P(t,4.75,5.05)));const Rx=400*grow,Ry=230*grow;
   const ang0=(t-3)*170+ (1-eo(P(t,3,3.4)))*-90;
   T(logo3,cxo,cyo,eb(P(t,3.05,3.4))*lerp(1.2,1.35,P(t,4.75,5.05)),0,1);logo3.style.zIndex=50;
   $('rel').setAttribute('rx',Rx+20);$('rel').setAttribute('ry',Ry+10);$('rel').setAttribute('stroke-dashoffset',-t*120);$('ring').style.opacity=grow;$('ring').style.transform='none';
-  items.forEach((it,i)=>{const a=(ang0+i*60)*Math.PI/180;const d=Math.sin(a);const x=cxo+Math.cos(a)*Rx,y=cyo+d*Ry-20;const s=(0.85+0.5*(d+1)/2)*grow;
-   let rot=i===1?((t-3)*400)%360:Math.cos(a)*-14;T(it,x,y,s,rot,grow>0.02?1:0);it.style.zIndex=Math.round(d*10)+(d>0?60:20);it.style.filter=`blur(${cl((-d)*3.5,0,4)}px)`;if(i===1&&Math.abs(t-3.42)<.04)popXY=[x,y-120]});
-  T($('eyebrow'),540,560,1,0,P(t,3.3,3.6)*(1-P(t,4.7,4.9)));
-  T($('menuT'),540,1360+lerp(40,0,eo(P(t,3.55,3.9))),1,0,P(t,3.55,3.8)*(1-P(t,4.7,4.9)))}
+  items.forEach((it,i)=>{const a=(ang0+i*72)*Math.PI/180;const d=Math.sin(a);const x=cxo+Math.cos(a)*Rx,y=cyo+d*Ry-20;const s=(0.58+0.47*(d+1)/2)*grow;
+   let rot=Math.cos(a)*-10;T(it,x,y,s,rot,grow>0.02?1:0);it.style.zIndex=Math.round(d*10)+(d>0?60:20);it.style.filter=`blur(${cl((-d)*3.5,0,4)}px)`});
+  T($('eyebrow'),540,520,1,0,P(t,3.3,3.6)*(1-P(t,4.7,4.9)));
+  T($('menuT'),540,1450+lerp(40,0,eo(P(t,3.55,3.9))),1,0,P(t,3.55,3.8)*(1-P(t,4.7,4.9)))}
  // S4
  if(t>4.95&&t<6.6){const s4=$('s4');s4.style.clipPath=`circle(${lerp(0,1400,eio(P(t,5.0,5.35)))}px at 540px 900px)`;s4.style.opacity=1;s4.style.transform='none';
   const fk=eo(P(t,5.05,5.55));T($('lg4wrap'),540,lerp(900,720,eo(P(t,5.3,5.7))),lerp(.8,1.05,fk),0,1);lg4.style.transform=`rotateY(${lerp(200,0,fk)}deg)`;
