@@ -1,9 +1,9 @@
 import numpy as np, wave, math
-SR=44100; DUR=26.7; N=int(SR*DUR)
+SR=44100; DUR=28.0; N=int(SR*DUR)
 L=np.zeros(N); Rt=np.zeros(N)
 rng=np.random.default_rng(5)
 
-KF=[[0,0],[1.0,.8],[1.6,.95],[1.95,1.25],[3.5,2.5],[4.6,2.95],[5.2,3.45],[7.4,4.75],[7.85,5.1],[9.3,6.25],[10.2,6.29],[11.85,7.6],[13.1,7.97],[15.6,9.62],[17.0,9.78],[19.0,11.4],[20.0,11.48],[21.3,12.5],[22.3,12.78],[22.95,13.25],[23.8,13.95],[26.7,15.0]]
+KF=[[0,0],[1.0,.8],[1.6,.95],[1.95,1.25],[3.5,2.5],[4.6,2.95],[5.2,3.45],[7.4,4.75],[7.85,5.1],[9.3,6.25],[10.2,6.29],[11.85,7.6],[13.1,7.97],[15.6,9.62],[17.0,9.78],[19.0,11.4],[20.0,11.48],[21.3,12.5],[22.3,12.78],[22.95,13.25],[23.8,13.95],[28.0,15.0]]
 def _mk():
     x=[k[0] for k in KF]; y=[k[1] for k in KF]; n=len(x); d=[(y[i+1]-y[i])/(x[i+1]-x[i]) for i in range(n-1)]
     m=[d[0]]+[0 if d[i-1]*d[i]<=0 else 2/(1/d[i-1]+1/d[i]) for i in range(1,n-1)]+[d[-1]]
@@ -13,7 +13,7 @@ def _mk():
         h=x[i+1]-x[i]; q=(X-x[i])/h; q2=q*q; q3=q2*q
         return (2*q3-3*q2+1)*y[i]+(q3-2*q2+q)*h*m[i]+(-2*q3+3*q2)*y[i+1]+(q3-q2)*h*m[i+1]
     return f
-WARP=_mk(); _TO=np.linspace(0,26.7,26701); _TA=np.array([WARP(v) for v in _TO])
+WARP=_mk(); _TO=np.linspace(0,28,28001); _TA=np.array([WARP(v) for v in _TO])
 def O(a): return float(np.interp(a,_TA,_TO))
 def put(sig,t,g=1.0,pan=0.0,raw=False):
     if not raw: t=O(t)
@@ -134,8 +134,8 @@ for beat in range(44):
 # intro + outro sparkle
 for n,i in zip([72,76,79,84,88],range(5)): put(musicbox(hz(n),1.0),.08+i*.17,.22,-.2+i*.1,raw=True)
 put(shake(.8,.35,16),.05,1,.2,raw=True)
-put(shake(1.0,.3,16),25.1,1,-.2,raw=True)
-for i,n in enumerate([84,88,91,96]): put(glock(hz(n),1.2),25.3+i*.12,.16,.3,raw=True)
+put(shake(1.0,.3,16),27.0,1,-.2,raw=True)
+for i,n in enumerate([84,88,91,96]): put(glock(hz(n),1.2),27.1+i*.12,.16,.3,raw=True)
 
 # ---------- AMBIENCE ----------
 dc=O(3.05); t=tt(dc); cr=np.zeros_like(t)
