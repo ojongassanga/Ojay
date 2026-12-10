@@ -1,9 +1,22 @@
 import numpy as np, wave, math
-SR=44100; DUR=15.0; N=int(SR*DUR)
+SR=44100; DUR=26.0; N=int(SR*DUR)
 L=np.zeros(N); Rt=np.zeros(N)
 rng=np.random.default_rng(5)
 
-def put(sig,t,g=1.0,pan=0.0):
+KF=[[0,0],[1.0,.8],[1.6,.95],[1.95,1.25],[3.5,2.5],[4.6,2.95],[5.2,3.45],[7.4,4.75],[7.85,5.1],[9.3,6.25],[10.2,6.29],[11.85,7.6],[13.1,7.97],[15.1,9.55],[16.3,9.78],[18.3,11.4],[19.3,11.48],[20.6,12.5],[21.6,12.78],[22.25,13.25],[23.1,13.95],[26.0,15.0]]
+def _mk():
+    x=[k[0] for k in KF]; y=[k[1] for k in KF]; n=len(x); d=[(y[i+1]-y[i])/(x[i+1]-x[i]) for i in range(n-1)]
+    m=[d[0]]+[0 if d[i-1]*d[i]<=0 else 2/(1/d[i-1]+1/d[i]) for i in range(1,n-1)]+[d[-1]]
+    def f(X):
+        i=0
+        while i<n-2 and X>x[i+1]: i+=1
+        h=x[i+1]-x[i]; q=(X-x[i])/h; q2=q*q; q3=q2*q
+        return (2*q3-3*q2+1)*y[i]+(q3-2*q2+q)*h*m[i]+(-2*q3+3*q2)*y[i+1]+(q3-q2)*h*m[i+1]
+    return f
+WARP=_mk(); _TO=np.linspace(0,26,26001); _TA=np.array([WARP(v) for v in _TO])
+def O(a): return float(np.interp(a,_TA,_TO))
+def put(sig,t,g=1.0,pan=0.0,raw=False):
+    if not raw: t=O(t)
     i=int(t*SR)
     if i>=N: return
     if i<0: sig=sig[-i:]; i=0
@@ -83,51 +96,55 @@ def gliss(notes,t0,step,g=.5,pan=0.0):
 def cymbal(d=2.5):
     t=tt(d); return hp(hp(rng.standard_normal(len(t))))*np.exp(-t/.8)*np.minimum(1,t/.01)*.35
 
-# ---------- MUSIC: Jingle Bells (public domain), C major, 136 BPM ----------
-BPM=136; B=60/BPM; T0=0.9
+# ---------- MUSIC: Jingle Bells (public domain), C major, ~124 BPM, final chord on the lock ----------
+T0=1.0; BAR=(22.25-T0)/11; B=BAR/4
 def bt(b): return T0+b*B
 mel=[(76,1),(76,1),(76,2),(76,1),(76,1),(76,2),(76,1),(79,1),(72,1.5),(74,.5),(76,4),
+     (77,1),(77,1),(77,1.5),(77,.5),(77,1),(76,1),(76,1),(76,.5),(76,.5),(76,1),(74,1),(74,1),(76,1),(74,2),(79,2),
      (77,1),(77,1),(77,1.5),(77,.5),(77,1),(76,1),(76,1),(76,.5),(76,.5),(79,1),(79,1),(77,1),(74,1),(72,4)]
 b=0
 for n,d in mel:
-    put(glock(hz(n),max(.8,d*B+.6)),bt(b),.32,-.15)
-    put(musicbox(hz(n+12),.9),bt(b),.07,.3)
+    put(glock(hz(n),max(.9,d*B+.7)),bt(b),.32,-.15,raw=True)
+    put(musicbox(hz(n+12),1.0),bt(b),.07,.3,raw=True)
     b+=d
-chords=[[60,64,67],[60,64,67],[60,64,67],[60,64,67],[65,69,72],[60,64,67],[67,71,74,77],[60,64,67,72]]
-roots=[36,36,36,36,41,36,43,36]
+C=[60,64,67];F_=[65,69,72];D7=[62,66,69,72];G7=[67,71,74,77]
+chords=[C,C,C,C,F_,C,D7,G7,F_,C,G7,C+[72]]
+roots=[36,36,36,36,41,36,38,43,41,36,43,36]
 for bar,(ch,r) in enumerate(zip(chords,roots)):
-    st=bt(bar*4); d=4*B if bar<7 else DUR-st
+    last=bar==11
+    st=bt(bar*4); d=4*B if not last else DUR-st
     t=tt(d+.1); pad=np.zeros_like(t)
     for n in ch:
         for det in (-.12,.12):
             ph=(hz(n-12)*(1+det/100))*t; pad+=(2*(ph%1)-1)
-    pad=onepole_lp(pad,1400)*np.minimum(1,t/.15)*np.minimum(1,(d+.1-t)/.2)*(1 if bar<7 else np.exp(-t/2.2))
-    put(pad,st,.035)
-    if bar<7:
+    pad=onepole_lp(pad,1400)*np.minimum(1,t/.15)*np.minimum(1,(d+.1-t)/.3)*(1 if not last else np.exp(-t/3.0))
+    put(pad,st,.035,raw=True)
+    if not last:
         for k,o in enumerate([0,7,12,7]):
-            put((np.sin(2*np.pi*hz(r+o)*tt(.4))*env(.4,.004,.18)),bt(bar*4+k),.33)
+            put((np.sin(2*np.pi*hz(r+o)*tt(.45))*env(.45,.004,.2)),bt(bar*4+k),.33,raw=True)
     else:
-        put(np.sin(2*np.pi*hz(r)*tt(1.5))*env(1.5,.004,.6),st,.4)
-# drums & sleigh bells (bars 1-7)
-for beat in range(28):
+        put(np.sin(2*np.pi*hz(r)*tt(2.5))*env(2.5,.004,.9),st,.45,raw=True)
+for beat in range(44):
     tb=bt(beat)
-    if beat%2==0: put(kick(),tb,.55)
-    else: put(snap(),tb,.22)
+    if beat%2==0: put(kick(),tb,.5,raw=True)
+    else: put(snap(),tb,.2,raw=True)
     for h in (0,.5):
-        put(jingle(.16,1.0),tb+h*B,.20 if h==0 else .13,.35)
-    put(click()*0.5,tb+.75*B,.12,-.4)
-# intro: crackle fireplace + music-box arpeggio + sleigh shake
-for n,i in zip([72,76,79,84,88],range(5)): put(musicbox(hz(n),1.0),.08+i*.15,.22,-.2+i*.1)
-put(shake(.7,.35,16),.05,1,.2)
+        put(jingle(.16,1.0),tb+h*B,.19 if h==0 else .12,.35,raw=True)
+    put(click()*0.5,tb+.75*B,.11,-.4,raw=True)
+# intro + outro sparkle
+for n,i in zip([72,76,79,84,88],range(5)): put(musicbox(hz(n),1.0),.08+i*.17,.22,-.2+i*.1,raw=True)
+put(shake(.8,.35,16),.05,1,.2,raw=True)
+put(shake(1.0,.3,16),24.4,1,-.2,raw=True)
+for i,n in enumerate([84,88,91,96]): put(glock(hz(n),1.2),24.6+i*.12,.16,.3,raw=True)
 
 # ---------- AMBIENCE ----------
-t=tt(3.1); cr=np.zeros_like(t)
-idx=rng.choice(len(t),180,replace=False)
+dc=O(3.05); t=tt(dc); cr=np.zeros_like(t)
+idx=rng.choice(len(t),260,replace=False)
 for i in idx: cr[i:i+200]+=hp(rng.standard_normal(min(200,len(t)-i)))*rng.uniform(.2,1)*np.exp(-np.arange(min(200,len(t)-i))/30)
 rumble=onepole_lp(rng.standard_normal(len(t)),160)*3
-put((cr*.5+rumble*.25)*np.minimum(1,t/.2)*np.clip((3.1-t)/.3,0,1),0,.45)
-t=tt(1.9); sz=hp(rng.standard_normal(len(t)))*(.6+.4*onepole_lp(rng.standard_normal(len(t)),12)*4)
-put(sz*np.minimum(1,t/.15)*np.clip((1.9-t)/.4,0,1),1.15,.12)
+put((cr*.5+rumble*.25)*np.minimum(1,t/.2)*np.clip((dc-t)/.4,0,1),0,.45,raw=True)
+ds=O(3.05)-O(1.15); t=tt(ds); sz=hp(rng.standard_normal(len(t)))*(.6+.4*onepole_lp(rng.standard_normal(len(t)),12)*4)
+put(sz*np.minimum(1,t/.15)*np.clip((ds-t)/.5,0,1),1.15,.12)
 
 # ---------- SFX timed to the picture ----------
 # S1: words punch in
@@ -142,12 +159,9 @@ put(xwhoosh(.3,500,2500,.6),1.78,.5,-.2); put(xwhoosh(.3,500,2500,.6),2.13,.5,.2
 put(xwhoosh(.4,200,6000),2.78,.7)
 # S3: orbit loop
 put(boing(330,.5),3.05,.25); put(bell(hz(79),1.5),3.1,.2)
-oL=shake(2.0,1.0,20)
-tt3=tt(2.0)
-for i in range(len(oL)//2205):
-    pass
-pan_env=np.cos(np.radians((tt3)*170))
-put(oL*.22*(0.6+0.4*pan_env),3.0,1,-.5); put(oL*.22*(0.6-0.4*pan_env),3.0,1,.5)
+do=O(5.0)-O(3.0); oL=shake(do,1.0,20); tt3=O(3.0)+tt(do)[:len(oL)]
+pan_env=np.cos(np.radians((np.interp(tt3,_TO,_TA)-3)*170))
+put(oL*.22*(0.6+0.4*pan_env),O(3.0),1,-.5,raw=True); put(oL*.22*(0.6-0.4*pan_env),O(3.0),1,.5,raw=True)
 ang=lambda t:(t-3)*170+(1-(1-min(1,(t-3)/.4))**3)*-90
 for i in range(6):
     prev=None
@@ -204,8 +218,8 @@ gliss([79,84,88],11.86,.18,.12)
 t=tt(.6); lw=onepole_lp(rng.standard_normal(len(t)),900)*np.sin(np.pi*t/.6)**2*3; put(lw,11.7,.6)
 for i in range(40): put(tick(2900+rng.uniform(-300,300)),11.95+i*.55/40,.1,rng.uniform(-.3,.3))
 # S9: riser into lock, snaps, final lock, CTA, joyeuses fetes
-d=.75; t=tt(d); n=bp_sweep(rng.standard_normal(len(t)),300,7000,1.0)*(t/d)**2; put(n,12.5,.8)
-put(shake(.75,.5,24)*(tt(.75)/.75),12.5,1)
+d=O(13.25)-O(12.5); t=tt(d); n=bp_sweep(rng.standard_normal(len(t)),300,7000,1.0)*(t/d)**2; put(n,12.5,.8)
+sh=shake(d,.5,24); put(sh*(tt(d)[:len(sh)]/d),12.5,1)
 gliss([60,64,67,72,76,79,84,88],12.85,.05,.22)
 for land in (12.9,12.95,13.0,13.05,13.08,13.1,13.12,13.14,13.15,13.18,13.22):
     put(click(),land,.5,rng.uniform(-.6,.6)); put(jingle(.1),land,.2,rng.uniform(-.6,.6))
