@@ -1,5 +1,7 @@
 import numpy as np, wave, math
-SR=44100; DUR=28.0; N=int(SR*DUR)
+import json as _j
+_E=_j.load(open('edit.json'));_PL=_j.load(open('plan.json'))
+SR=44100; DUR=_E['total']; N=int(SR*DUR)
 L=np.zeros(N); Rt=np.zeros(N)
 rng=np.random.default_rng(5)
 
@@ -15,8 +17,12 @@ def _mk():
     return f
 WARP=_mk(); _TO=np.linspace(0,28,28001); _TA=np.array([WARP(v) for v in _TO])
 def O(a): return float(np.interp(a,_TA,_TO))
+def NT(a):
+    for k,p in enumerate(_PL):
+        if p['a']<=a<p['b'] or (k==len(_PL)-1 and a>=p['a']): return _E['starts'][k]+(O(a)-p['oa'])*p.get('st',1)
+    return O(a)
 def put(sig,t,g=1.0,pan=0.0,raw=False):
-    if not raw: t=O(t)
+    if not raw: t=NT(t)
     i=int(t*SR)
     if i>=N: return
     if i<0: sig=sig[-i:]; i=0
@@ -97,7 +103,7 @@ def cymbal(d=2.5):
     t=tt(d); return hp(hp(rng.standard_normal(len(t))))*np.exp(-t/.8)*np.minimum(1,t/.01)*.35
 
 # ---------- MUSIC: Jingle Bells (public domain), C major, ~124 BPM, final chord on the lock ----------
-T0=1.0; BAR=(22.95-T0)/11; B=BAR/4
+T0=1.0; BAR=(NT(13.25)-T0)/11; B=BAR/4
 def bt(b): return T0+b*B
 mel=[(76,1),(76,1),(76,2),(76,1),(76,1),(76,2),(76,1),(79,1),(72,1.5),(74,.5),(76,4),
      (77,1),(77,1),(77,1.5),(77,.5),(77,1),(76,1),(76,1),(76,.5),(76,.5),(76,1),(74,1),(74,1),(76,1),(74,2),(79,2),
@@ -134,17 +140,19 @@ for beat in range(44):
 # intro + outro sparkle
 for n,i in zip([72,76,79,84,88],range(5)): put(musicbox(hz(n),1.0),.08+i*.17,.22,-.2+i*.1,raw=True)
 put(shake(.8,.35,16),.05,1,.2,raw=True)
-put(shake(1.0,.3,16),27.0,1,-.2,raw=True)
-for i,n in enumerate([84,88,91,96]): put(glock(hz(n),1.2),27.1+i*.12,.16,.3,raw=True)
+put(shake(1.0,.3,16),DUR-1.0,1,-.2,raw=True)
+for i,n in enumerate([84,88,91,96]): put(glock(hz(n),1.2),DUR-.9+i*.12,.16,.3,raw=True)
 
 # ---------- AMBIENCE ----------
 dc=O(3.05); t=tt(dc); cr=np.zeros_like(t)
 idx=rng.choice(len(t),260,replace=False)
 for i in idx: cr[i:i+200]+=hp(rng.standard_normal(min(200,len(t)-i)))*rng.uniform(.2,1)*np.exp(-np.arange(min(200,len(t)-i))/30)
 rumble=onepole_lp(rng.standard_normal(len(t)),160)*3
-put((cr*.5+rumble*.25)*np.minimum(1,t/.2)*np.clip((dc-t)/.4,0,1),0,.45,raw=True)
+bedc=(cr*.5+rumble*.25)*np.minimum(1,t/.2)
+d1=_E['starts'][1]+.4; put(bedc[:int(d1*SR)]*np.clip((d1-tt(d1))/.4,0,1)[:len(bedc[:int(d1*SR)])],0,.45,raw=True)
+d2=_PL[3]['dur']*_PL[3].get('st',1); s2=_E['starts'][3]; b2=bedc[:int(d2*SR)]; put(b2*np.minimum(1,tt(d2)[:len(b2)]/.3)*np.clip((d2-tt(d2)[:len(b2)])/.4,0,1),s2,.45,raw=True)
 ds=O(3.05)-O(1.15); t=tt(ds); sz=hp(rng.standard_normal(len(t)))*(.6+.4*onepole_lp(rng.standard_normal(len(t)),12)*4)
-put(sz*np.minimum(1,t/.15)*np.clip((ds-t)/.5,0,1),1.15,.12)
+put(sz*np.minimum(1,t/.15)*np.clip((ds-t)/.5,0,1),1.21,.12)
 
 # ---------- SFX timed to the picture ----------
 # S1: words punch in
@@ -159,9 +167,9 @@ put(xwhoosh(.3,500,2500,.6),1.78,.5,-.2); put(xwhoosh(.3,500,2500,.6),2.13,.5,.2
 put(xwhoosh(.4,200,6000),2.78,.7)
 # S3: orbit loop
 put(boing(330,.5),3.05,.25); put(bell(hz(79),1.5),3.1,.2)
-do=O(5.0)-O(3.0); oL=shake(do,1.0,20); tt3=O(3.0)+tt(do)[:len(oL)]
+do=NT(5.0)-NT(3.0); oL=shake(do,1.0,20); tt3=O(3.0)+tt(do)[:len(oL)]/_PL[4].get('st',1)
 pan_env=np.cos(np.radians((np.interp(tt3,_TO,_TA)-3)*170))
-put(oL*.22*(0.6+0.4*pan_env),O(3.0),1,-.5,raw=True); put(oL*.22*(0.6-0.4*pan_env),O(3.0),1,.5,raw=True)
+put(oL*.22*(0.6+0.4*pan_env),NT(3.0),1,-.5,raw=True); put(oL*.22*(0.6-0.4*pan_env),NT(3.0),1,.5,raw=True)
 ang=lambda t:(t-3)*170+(1-(1-min(1,(t-3)/.4))**3)*-90
 for i in range(5):
     prev=None
@@ -228,7 +236,7 @@ gliss([79,84,88],11.86,.18,.12)
 t=tt(.6); lw=onepole_lp(rng.standard_normal(len(t)),900)*np.sin(np.pi*t/.6)**2*3; put(lw,11.7,.6)
 for i in range(40): put(tick(2900+rng.uniform(-300,300)),11.95+i*.55/40,.1,rng.uniform(-.3,.3))
 # S9: riser into lock, snaps, final lock, CTA, joyeuses fetes
-d=O(13.25)-O(12.5); t=tt(d); n=bp_sweep(rng.standard_normal(len(t)),300,7000,1.0)*(t/d)**2; put(n,12.5,.8)
+d=NT(13.25)-NT(12.5); t=tt(d); n=bp_sweep(rng.standard_normal(len(t)),300,7000,1.0)*(t/d)**2; put(n,12.5,.8)
 sh=shake(d,.5,24); put(sh*(tt(d)[:len(sh)]/d),12.5,1)
 gliss([60,64,67,72,76,79,84,88],12.85,.05,.22)
 for land in (12.9,12.95,13.0,13.05,13.08,13.1,13.12,13.14,13.15,13.18,13.22):
